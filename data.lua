@@ -1,115 +1,115 @@
 ------------------------------------------ SETTINGS -----------------------------------------
-local settingLoopNumber = settings.startup["circular-spoilage-loop-number"].value
-local settingEvenLoop = settings.startup["circular-spoilage-even-loops"].value
-local settingLoopRange = settings.startup["circular-spoilage-irregularity-number"].value
-local settingUseCustomTime = settings.startup["circular-spoilage-custom-spoil-time"].value
-local settingSpoilMin = settings.startup["circular-spoilage-custom-spoil-min"].value
-local settingSpoilMax = settings.startup["circular-spoilage-custom-spoil-max"].value
+local setting_loop_number = settings.startup["circular-spoilage-loop-number"].value
+local setting_even_loop = settings.startup["circular-spoilage-even-loops"].value
+local setting_loop_range = settings.startup["circular-spoilage-irregularity-number"].value
+local setting_use_custom_time = settings.startup["circular-spoilage-custom-spoil-time"].value
+local setting_spol_min = settings.startup["circular-spoilage-custom-spoil-min"].value
+local setting_spol_max = settings.startup["circular-spoilage-custom-spoil-max"].value
 ---------------------------------------------------------------------------------------------
 
-local itemTable = table.deepcopy(data.raw["item"])
-local totalItems = 0
-local keyHolder = {}
-local randomholder = {}
+local all_item_table = table.deepcopy(data.raw["item"])
+local total_item_count = 0
+local key_holder = {}
+local random_holder = {}
 -- 60 ticks * 60 seconds for 5 and 60 minutes
-local spoilMin = 60 * 60 * 5
-local spoilMax = 60 * 60 * 60
+local spoil_min = 60 * 60 * 5
+local spoil_max = 60 * 60 * 60
 
-if settingUseCustomTime then
-	spoilMin = settingSpoilMin * 60
-	spoilMax = settingSpoilMax * 60
+if setting_use_custom_time then
+	spoil_min = setting_spol_min * 60
+	spoil_max = setting_spol_max * 60
 end
 
 -- Determine how many items each spoilage loop will contain
 -- Find how many items are in the game
-for key, value in pairs(itemTable) do
-	if value.hidden == nil and value.parameter == nil and value.subgroup ~= "spawnables" then
-		totalItems = totalItems + 1
-		keyHolder[totalItems] = key
-		randomholder[key] = math.random(0, 1000)
+for item_key, item in pairs(all_item_table) do
+	if item.hidden == nil and item.parameter == nil and item.subgroup ~= "spawnables" then
+		total_item_count = total_item_count + 1
+		key_holder[total_item_count] = item_key
+		random_holder[item_key] = math.random(0, 1000)
 	end
 end
 
-table.sort(keyHolder, function(a, b)
-	return randomholder[a] > randomholder[b]
+table.sort(key_holder, function(a, b)
+	return random_holder[a] > random_holder[b]
 end)
 
 -- Divide that by the number of desired spoilage loop
-local itemsPerLoop = {}
+local items_per_loop = {}
 
-for i = 1, settingLoopNumber, 1 do
-	local amountPerLoop = math.floor(totalItems / settingLoopNumber)
+for i = 1, setting_loop_number, 1 do
+	local amount_per_loop = math.floor(total_item_count / setting_loop_number)
 	-- Fudge the numbers a bit if the setting is for imperfect loops, by the amount in settings
-	if not settingEvenLoop then
-		local range = math.floor(settingLoopRange * amountPerLoop / 100)
-		amountPerLoop = amountPerLoop + math.random(-range, range)
+	if not setting_even_loop then
+		local range = math.floor(setting_loop_range * amount_per_loop / 100)
+		amount_per_loop = amount_per_loop + math.random(-range, range)
 	end
 
 	-- The last spoilage loop is set to the max number to make sure no item is not in a spoilage loop
-	if i == settingLoopNumber then
-		amountPerLoop = totalItems
+	if i == setting_loop_number then
+		amount_per_loop = total_item_count
 	end
 
-	itemsPerLoop[i] = amountPerLoop
+	items_per_loop[i] = amount_per_loop
 end
 
 -- Keeps count of the current spoilage loop
-local currentLoop = 1
+local current_loop = 1
 -- Keeps count of items per spoilage loop
-local iterationCounter = 1
+local iteration_counter = 1
 -- Keeps track of the first item of the spoilage loop
-local firstItem = nil
+local first_item = nil
 -- Keeps track of the previous spoilage loop's item
-local previousItem = nil
+local previous_item = nil
 
-for i = 1, totalItems, 1 do
-	local key = keyHolder[i]
-	local currentItem = itemTable[key]
+for i = 1, total_item_count, 1 do
+	local item_key = key_holder[i]
+	local current_item = all_item_table[item_key]
 
 	-- Draw an unused item
 	-- On the first loop
-	if iterationCounter == 1 then
+	if iteration_counter == 1 then
 		-- Keep track of the first item to set it to spoil to the last item in the spoilage loop
-		firstItem = key
+		first_item = item_key
 	end
 
 	-- if the temporary variable is not nil then it is not the first item in the loop
-	if previousItem ~= nil then
+	if previous_item ~= nil then
 		-- set the current item to spoil to the previous item
-		currentItem.spoil_result = previousItem
-		currentItem.spoil_ticks = math.random(spoilMin, spoilMax)
-		currentItem.spoil_to_trigger_result = nil
+		current_item.spoil_result = previous_item
+		current_item.spoil_ticks = math.random(spoil_min, spoil_max)
+		current_item.spoil_to_trigger_result = nil
 
-		data.extend({ currentItem })
+		data.extend({ current_item })
 	end
 
 	-- On the last loop
-	if iterationCounter == itemsPerLoop[currentLoop] then
+	if iteration_counter == items_per_loop[current_loop] then
 		-- Set the first item to spoil to the last item
-		local firstItem = itemTable[firstItem]
-		firstItem.spoil_result = key
-		firstItem.spoil_ticks = math.random(spoilMin, spoilMax)
-		firstItem.spoil_to_trigger_result = nil
+		local first_item = all_item_table[first_item]
+		first_item.spoil_result = item_key
+		first_item.spoil_ticks = math.random(spoil_min, spoil_max)
+		first_item.spoil_to_trigger_result = nil
 
-		data.extend({ firstItem })
+		data.extend({ first_item })
 	end
 
 	-- Keep the current item in memory to be used in the next loop
-	previousItem = key
+	previous_item = item_key
 
 	-- increment the item counter
-	iterationCounter = iterationCounter + 1
+	iteration_counter = iteration_counter + 1
 
-	if iterationCounter > itemsPerLoop[currentLoop] then
+	if iteration_counter > items_per_loop[current_loop] then
 		---------------------------------------------
 		-- Logic to proceed to the next spoilage loop
 		---------------------------------------------
 		-- increment the current spoilage loop counter by one
-		currentLoop = currentLoop + 1
+		current_loop = current_loop + 1
 		-- reset the other trackers
-		iterationCounter = 1
-		firstItem = nil
-		previousItem = nil
+		iteration_counter = 1
+		first_item = nil
+		previous_item = nil
 		---------------------------------------------
 	end
 end

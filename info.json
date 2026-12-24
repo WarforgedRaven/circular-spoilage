@@ -1,12 +1,12 @@
 {
     "name": "circular-spoilage",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "title": "Complete circular spoilage",
-    "description": "Modifies every item in the game so it spoils into another item, in one big loop. (You can set how many spoilage loops there are in the settings)",
+    "description": "Modifies every item in the game so it spoils into another item and no two items have the same spoil result, for one big loop (by default, check the settings)",
     "author": "Raven",
     "factorio_version": "2.1",
     "dependencies": [
-        "base >= 2.1",
-        "space-age >= 2.1"
+        "base",
+        "space-age"
     ]
 }
