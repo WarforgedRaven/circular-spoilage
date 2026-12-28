@@ -1,6 +1,6 @@
 {
     "name": "circular-spoilage",
-    "version": "2.1.2",
+    "version": "2.1.3",
     "title": "Complete circular spoilage",
     "description": "Modifies every item in the game so it spoils into another item and no two items have the same spoil result, for one big loop (by default, check the settings)",
     "author": "Raven",
